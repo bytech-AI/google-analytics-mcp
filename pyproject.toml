@@ -12,7 +12,8 @@ dependencies = [
     "google-analytics-admin==0.28.0",
     "google-auth~=2.40",
     "mcp>=1.24.0",
-    "google-adk>=1.28.1",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.34.0",
     "httpx>=0.28.1",
 ]
 keywords = ["google analytics", "analytics", "mcp", "ga4"]
@@ -47,6 +48,9 @@ google-analytics-mcp = "analytics_mcp.server:run_server"
 
 [project.optional-dependencies]
 dev = ["black", "nox >=2026.2.9, <2027"]
+
+[tool.setuptools.packages.find]
+include = ["analytics_mcp*"]
 
 [build-system]
 requires = ["setuptools>=82.0.0", "wheel"]

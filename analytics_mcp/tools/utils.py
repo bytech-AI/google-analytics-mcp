@@ -14,6 +14,8 @@
 
 """Common utilities used by the MCP server."""
 
+import json
+import os
 from typing import Any, Dict
 
 from google.analytics import admin_v1beta, data_v1beta, admin_v1alpha
@@ -30,7 +32,7 @@ def _get_package_version_with_fallback():
     """
     try:
         return metadata.version("analytics-mcp")
-    except:
+    except Exception:
         return "unknown"
 
 
@@ -46,26 +48,54 @@ _READ_ONLY_ANALYTICS_SCOPE = (
 
 
 def _create_credentials() -> google.auth.credentials.Credentials:
-    """Returns Application Default Credentials with read-only scope."""
-    credentials, _ = google.auth.default(scopes=[_READ_ONLY_ANALYTICS_SCOPE])
-    return credentials
+    """Returns credentials with read-only scope.
+
+    Priority order:
+    1. GOOGLE_CREDENTIALS environment variable (JSON string)
+    2. GOOGLE_SERVICE_ACCOUNT_KEY environment variable (JSON string)
+    3. Application Default Credentials
+    """
+    for env_name in ("GOOGLE_CREDENTIALS", "GOOGLE_SERVICE_ACCOUNT_KEY"):
+        credentials_json = os.getenv(env_name)
+        if not credentials_json:
+            continue
+        try:
+            from google.oauth2 import service_account
+
+            credentials_json = credentials_json.strip()
+            if not credentials_json.startswith("{"):
+                raise ValueError(f"{env_name} must contain service account JSON")
+
+            service_account_info = json.loads(credentials_json)
+            return service_account.Credentials.from_service_account_info(
+                service_account_info, scopes=[_READ_ONLY_ANALYTICS_SCOPE]
+            )
+        except Exception as e:
+            print(f"Error loading credentials from {env_name}: {e}")
+
+    try:
+        credentials, _ = google.auth.default(scopes=[_READ_ONLY_ANALYTICS_SCOPE])
+        return credentials
+    except Exception as e:
+        print(f"Error loading default credentials: {e}")
+        raise RuntimeError(
+            "Could not load Google Analytics credentials. "
+            "Please ensure one of the following is available:\n"
+            "- GOOGLE_CREDENTIALS environment variable with service account JSON\n"
+            "- GOOGLE_SERVICE_ACCOUNT_KEY environment variable with service account JSON\n"
+            "- Application Default Credentials (gcloud auth application-default login)"
+        )
 
 
 def create_admin_api_client() -> admin_v1beta.AnalyticsAdminServiceAsyncClient:
-    """Returns a properly configured Google Analytics Admin API async client.
-
-    Uses Application Default Credentials with read-only scope.
-    """
+    """Returns a properly configured Google Analytics Admin API async client."""
     return admin_v1beta.AnalyticsAdminServiceAsyncClient(
         client_info=_CLIENT_INFO, credentials=_create_credentials()
     )
 
 
 def create_data_api_client() -> data_v1beta.BetaAnalyticsDataAsyncClient:
-    """Returns a properly configured Google Analytics Data API async client.
-
-    Uses Application Default Credentials with read-only scope.
-    """
+    """Returns a properly configured Google Analytics Data API async client."""
     return data_v1beta.BetaAnalyticsDataAsyncClient(
         client_info=_CLIENT_INFO, credentials=_create_credentials()
     )
@@ -74,9 +104,7 @@ def create_data_api_client() -> data_v1beta.BetaAnalyticsDataAsyncClient:
 def create_admin_alpha_api_client() -> (
     admin_v1alpha.AnalyticsAdminServiceAsyncClient
 ):
-    """Returns a properly configured Google Analytics Admin API (alpha) async client.
-    Uses Application Default Credentials with read-only scope.
-    """
+    """Returns a properly configured Google Analytics Admin API (alpha) async client."""
     return admin_v1alpha.AnalyticsAdminServiceAsyncClient(
         client_info=_CLIENT_INFO, credentials=_create_credentials()
     )

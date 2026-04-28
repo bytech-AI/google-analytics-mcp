@@ -16,6 +16,7 @@
 
 from typing import Any, Dict, List
 
+from analytics_mcp.coordinator import mcp
 from analytics_mcp.tools.reporting.metadata import (
     get_date_ranges_hints,
     get_dimension_filter_hints,
@@ -28,54 +29,6 @@ from analytics_mcp.tools.utils import (
     proto_to_dict,
 )
 from google.analytics import data_v1beta
-
-
-def _run_report_description() -> str:
-    """Returns the description for the `run_report` tool."""
-    return f"""
-          {run_report.__doc__}
-
-          ## Hints for arguments
-
-          Here are some hints that outline the expected format and requirements
-          for arguments.
-
-          ### Hints for `dimensions`
-
-          The `dimensions` list must consist solely of either of the following:
-
-          1.  Standard dimensions defined in the HTML table at
-              https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema#dimensions.
-              These dimensions are available to *every* property.
-          2.  Custom dimensions for the `property_id`. Use the
-              `get_custom_dimensions_and_metrics` tool to retrieve the list of
-              custom dimensions for a property.
-
-          ### Hints for `metrics`
-
-          The `metrics` list must consist solely of either of the following:
-
-          1.  Standard metrics defined in the HTML table at
-              https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema#metrics.
-              These metrics are available to *every* property.
-          2.  Custom metrics for the `property_id`. Use the
-              `get_custom_dimensions_and_metrics` tool to retrieve the list of
-              custom metrics for a property.
-
-
-          ### Hints for `date_ranges`:
-          {get_date_ranges_hints()}
-
-          ### Hints for `dimension_filter`:
-          {get_dimension_filter_hints()}
-
-          ### Hints for `metric_filter`:
-          {get_metric_filter_hints()}
-
-          ### Hints for `order_bys`:
-          {get_order_bys_hints()}
-
-          """
 
 
 async def run_report(
@@ -170,3 +123,55 @@ async def run_report(
     response = await create_data_api_client().run_report(request)
 
     return proto_to_dict(response)
+
+
+def _run_report_description() -> str:
+    """Returns the description for the `run_report` tool."""
+    return f"""
+          {run_report.__doc__}
+
+          ## Hints for arguments
+
+          Here are some hints that outline the expected format and requirements
+          for arguments.
+
+          ### Hints for `dimensions`
+
+          The `dimensions` list must consist solely of either of the following:
+
+          1.  Standard dimensions defined in the HTML table at
+              https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema#dimensions.
+              These dimensions are available to *every* property.
+          2.  Custom dimensions for the `property_id`. Use the
+              `get_custom_dimensions_and_metrics` tool to retrieve the list of
+              custom dimensions for a property.
+
+          ### Hints for `metrics`
+
+          The `metrics` list must consist solely of either of the following:
+
+          1.  Standard metrics defined in the HTML table at
+              https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema#metrics.
+              These metrics are available to *every* property.
+          2.  Custom metrics for the `property_id`. Use the
+              `get_custom_dimensions_and_metrics` tool to retrieve the list of
+              custom metrics for a property.
+
+
+          ### Hints for `date_ranges`:
+          {get_date_ranges_hints()}
+
+          ### Hints for `dimension_filter`:
+          {get_dimension_filter_hints()}
+
+          ### Hints for `metric_filter`:
+          {get_metric_filter_hints()}
+
+          ### Hints for `order_bys`:
+          {get_order_bys_hints()}
+
+          """
+
+
+# Register with rich description built from docstring + hints.
+mcp.add_tool(run_report, description=_run_report_description())

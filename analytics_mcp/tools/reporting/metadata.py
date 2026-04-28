@@ -16,6 +16,7 @@
 
 from typing import Any, Dict, List
 
+from analytics_mcp.coordinator import mcp
 from analytics_mcp.tools.utils import (
     construct_property_rn,
     create_data_api_client,
@@ -154,7 +155,8 @@ def get_metric_filter_hints():
             expressions=[event_count_gt_10_filter, revenue_between_filter]
         )
     )
-    return f"""Example metric_filter arguments:
+    return (
+        f"""Example metric_filter arguments:
       1. A simple filter:
         {proto_to_json(event_count_gt_10_filter)}
 
@@ -170,7 +172,9 @@ def get_metric_filter_hints():
       5. An OR group filter:
         {proto_to_json(or_filter)}
 
-    """ + _FILTER_NOTES
+    """
+        + _FILTER_NOTES
+    )
 
 
 def get_dimension_filter_hints():
@@ -218,7 +222,8 @@ def get_dimension_filter_hints():
             expressions=[source_medium_filter, event_list_filter]
         )
     )
-    return f"""Example dimension_filter arguments:
+    return (
+        f"""Example dimension_filter arguments:
       1. A simple filter:
         {proto_to_json(begins_with)}
 
@@ -234,7 +239,9 @@ def get_dimension_filter_hints():
       5. An OR group filter:
         {proto_to_json(or_filter)}
 
-    """ + _FILTER_NOTES
+    """
+        + _FILTER_NOTES
+    )
 
 
 def get_order_bys_hints():
@@ -308,6 +315,9 @@ def get_order_bys_hints():
     """
 
 
+@mcp.tool(
+    title="Retrieves the custom Core Reporting dimensions and metrics for a specific property"
+)
 async def get_custom_dimensions_and_metrics(
     property_id: int | str,
 ) -> Dict[str, List[Dict[str, Any]]]:

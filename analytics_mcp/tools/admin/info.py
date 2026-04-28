@@ -16,6 +16,7 @@
 
 from typing import Any, Dict, List
 
+from analytics_mcp.coordinator import mcp
 from analytics_mcp.tools.utils import (
     construct_property_rn,
     create_admin_api_client,
@@ -25,11 +26,10 @@ from analytics_mcp.tools.utils import (
 from google.analytics import admin_v1beta, admin_v1alpha
 
 
+@mcp.tool()
 async def get_account_summaries() -> List[Dict[str, Any]]:
     """Retrieves information about the user's Google Analytics accounts and properties."""
 
-    # Uses an async list comprehension so the pager returned by
-    # list_account_summaries retrieves all pages.
     summary_pager = await create_admin_api_client().list_account_summaries()
     all_pages = [
         proto_to_dict(summary_page) async for summary_page in summary_pager
@@ -37,6 +37,7 @@ async def get_account_summaries() -> List[Dict[str, Any]]:
     return all_pages
 
 
+@mcp.tool(title="List links to Google Ads accounts")
 async def list_google_ads_links(property_id: int | str) -> List[Dict[str, Any]]:
     """Returns a list of links to Google Ads accounts for a property.
 
@@ -48,8 +49,6 @@ async def list_google_ads_links(property_id: int | str) -> List[Dict[str, Any]]:
     request = admin_v1beta.ListGoogleAdsLinksRequest(
         parent=construct_property_rn(property_id)
     )
-    # Uses an async list comprehension so the pager returned by
-    # list_google_ads_links retrieves all pages.
     links_pager = await create_admin_api_client().list_google_ads_links(
         request=request
     )
@@ -57,8 +56,10 @@ async def list_google_ads_links(property_id: int | str) -> List[Dict[str, Any]]:
     return all_pages
 
 
+@mcp.tool(title="Gets details about a property")
 async def get_property_details(property_id: int | str) -> Dict[str, Any]:
     """Returns details about a property.
+
     Args:
         property_id: The Google Analytics property ID. Accepted formats are:
           - A number
@@ -72,6 +73,7 @@ async def get_property_details(property_id: int | str) -> Dict[str, Any]:
     return proto_to_dict(response)
 
 
+@mcp.tool(title="List annotations for a property")
 async def list_property_annotations(
     property_id: int | str,
 ) -> List[Dict[str, Any]]:
