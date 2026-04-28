@@ -66,3 +66,10 @@ system_tests/local_test_setup
 pylintrc
 pylintrc.test
 
+# Local environment variables (contains secrets)
+.env
+.env.local
+.env.*.local
+
+# スクリプトの実行結果
+scripts/*.md

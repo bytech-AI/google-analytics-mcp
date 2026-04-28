@@ -187,6 +187,109 @@ Here are some sample prompts to get you started:
   what are the custom dimensions and custom metrics in my property?
   ```
 
+## Remote MCP Server (Vercel) 🚀
+
+このフォークは Vercel 上で HTTP サーバーとして動作します。ローカルへの Python 環境構築なしに、Claude Desktop や Cursor などの MCP クライアントから直接接続できます。
+
+### 接続に必要なもの
+
+| 項目 | 内容 |
+|------|------|
+| エンドポイント | `https://<your-vercel-domain>/mcp` |
+| 認証方式 | Bearer トークン（JWT） |
+| トークン有効期限 | 2週間 |
+
+### 事前準備：Vercel 環境変数の設定
+
+Vercel プロジェクトの **Environment Variables** に以下を設定します。
+
+| 変数名 | 説明 |
+|--------|------|
+| `GOOGLE_CREDENTIALS` | サービスアカウント JSON の文字列（ファイル内容をそのままペースト） |
+| `MCP_AUTH_TOKEN` | 後述のスクリプトで生成した Bearer トークン |
+| `JWT_SECRET` | トークン生成用シークレット鍵 |
+| `JWT_SALT` | トークン生成用ソルト |
+| `ALLOWED_ORIGINS` | CORS 許可オリジン（例: `https://claude.ai`）|
+
+`GOOGLE_CREDENTIALS` の値は以下で取得できます。
+
+```bash
+cat ga4-service-account.json | tr -d '\n'
+```
+
+### Bearer トークンの生成
+
+初回のみシークレット鍵とソルトを生成し、`.env.local` と Vercel 環境変数に保存します。
+
+```bash
+# 鍵の生成（初回のみ）
+openssl rand -base64 32  # → JWT_SECRET
+openssl rand -base64 16  # → JWT_SALT
+```
+
+2週間ごとにトークンを再生成します（`.env.local` も自動更新されます）。
+
+```bash
+JWT_SECRET="..." JWT_SALT="..." python scripts/generate_token.py
+```
+
+生成されたトークンを Vercel の `MCP_AUTH_TOKEN` に設定してから再デプロイしてください。
+
+### MCP クライアント設定
+
+#### Claude Desktop / Cursor（ネイティブ HTTP 接続）
+
+`~/.claude/claude_desktop_config.json` または Cursor の MCP 設定に追記します。
+
+```json
+{
+  "mcpServers": {
+    "google-analytics": {
+      "url": "https://<your-vercel-domain>/mcp",
+      "headers": {
+        "Authorization": "Bearer <MCP_AUTH_TOKEN の値>"
+      }
+    }
+  }
+}
+```
+
+#### mcp-remote 経由で接続する場合
+
+```json
+{
+  "mcpServers": {
+    "google-analytics": {
+      "command": "mcp-remote",
+      "args": [
+        "https://<your-vercel-domain>/mcp",
+        "--header",
+        "Authorization: Bearer <MCP_AUTH_TOKEN の値>"
+      ]
+    }
+  }
+}
+```
+
+### 接続確認
+
+ヘルスチェックエンドポイントで動作を確認できます。
+
+```bash
+curl https://<your-vercel-domain>/health
+```
+
+正常時のレスポンス例:
+
+```json
+{
+  "status": "ok",
+  "mcp_auth_configured": true
+}
+```
+
+---
+
 ## Contributing ✨
 
 Contributions welcome! See the [Contributing Guide](CONTRIBUTING.md).
